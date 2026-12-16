@@ -18,7 +18,7 @@ func (r *DBRepository) Create(ctx context.Context, email, passwordHash string) (
 	const query = `
 		INSERT INTO users (email, password)
 		VALUES ($1, $2)
-		RETURNING id, uuid, email, password_hash, token, refresh_token, expired_at, created_at
+		RETURNING id, uuid, email, password, token, refresh_token, expired_at, created_at
 	`
 
 	rows, err := r.pool.Query(ctx, query, email, passwordHash)
@@ -83,7 +83,7 @@ func (r *DBRepository) UpdateTokens(ctx context.Context, userID int64, token, re
 
 func (r *DBRepository) GetByToken(ctx context.Context, token string) (model.User, error) {
 	const query = `
-		SELECT id, uuid, email, password_hash, token, refresh_token, expired_at, created_at
+		SELECT id, uuid, email, password, token, refresh_token, expired_at, created_at
 		FROM users
 		WHERE token = $1
 	`

@@ -47,7 +47,7 @@ func (r *DBRepository) GetBrief(ctx context.Context, categoryCode, newsID string
 		SELECT
 			n.uuid::text AS uuid,
 			c.code AS category_code,
-			n.summary,
+			n.short_text,
 			n.body,
 			n.published_at,
 			(
@@ -123,7 +123,7 @@ func (r *DBRepository) GetByID(ctx context.Context, newsID string, userID *int64
 		SELECT
 			n.uuid::text AS uuid,
 			c.code AS category_code,
-			n.summary,
+			n.short_text,
 			n.body,
 			c.is_paid,
 			n.published_at,

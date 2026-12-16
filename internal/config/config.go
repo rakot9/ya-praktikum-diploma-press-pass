@@ -1,3 +1,4 @@
+// Package config отвечает за загрузку и валидацию настроек приложения.
 package config
 
 import (
@@ -8,14 +9,18 @@ import (
 	"os"
 )
 
+// Config хранит параметры запуска HTTP-сервера, подключения к БД и секретный ключ для получения данных из куки
 type Config struct {
 	ServerRunAddr string
 	DBDSN         string
 	CookieSecret  []byte
 }
 
+// Init инициализация структуры и получения необходимых данных из .env файла
 func Init(args []string) (Config, error) {
 	fs := flag.NewFlagSet("presspass", flag.ContinueOnError)
+
+	_ = godotenv.Load()
 
 	defaultAddr := "localhost:8080"
 	if envAddr := os.Getenv("SERVER_ADDRESS"); envAddr != "" {
@@ -30,8 +35,6 @@ func Init(args []string) (Config, error) {
 	var config Config
 	fs.StringVar(&config.ServerRunAddr, "a", defaultAddr, "Адрес запуска http-сервера")
 	fs.StringVar(&config.DBDSN, "d", defaultDBDSN, "DSN подключения к БД")
-
-	_ = godotenv.Load()
 
 	parseKey := func(val string) error {
 		if val == "" {

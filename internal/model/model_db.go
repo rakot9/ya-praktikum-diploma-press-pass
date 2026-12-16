@@ -71,7 +71,7 @@ type UserBalanceSummary struct {
 type NewsBriefRow struct {
 	UUID          string    `db:"uuid"`
 	CategoryCode  string    `db:"category_code"`
-	Summary       string    `db:"summary"`
+	Summary       string    `db:"short_text"`
 	Body          string    `db:"body"`
 	PublishedAt   time.Time `db:"published_at"`
 	FullAvailable bool      `db:"full_available"`
@@ -80,7 +80,7 @@ type NewsBriefRow struct {
 type NewsDetailRow struct {
 	UUID            string    `db:"uuid"`
 	CategoryCode    string    `db:"category_code"`
-	Summary         string    `db:"summary"`
+	Summary         string    `db:"short_text"`
 	Body            string    `db:"body"`
 	IsPaid          bool      `db:"is_paid"`
 	PublishedAt     time.Time `db:"published_at"`

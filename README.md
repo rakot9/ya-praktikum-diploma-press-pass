@@ -23,3 +23,102 @@ git fetch template && git checkout template/master .github
 ```
 
 Затем добавьте полученные изменения в свой репозиторий.
+
+
+Работа с миграциями:
+migrate -database "postgres://velobos:test@127.0.0.1:5432/presspass?sslmode=disable"  -path ./migrations up
+migrate -database "postgres://velobos:test@127.0.0.1:5432/presspass?sslmode=disable"  -path ./migrations force 1
+
+Сборка приложения:
+go build ./cmd/presspass/
+
+Запуск приложения:
+go run ./cmd/presspass/
+
+
+Тестиования запросов по роутам;
+- POST http://localhost:8080/api/user/register
+Body:
+{
+    "login": "test@test.ru",
+    "password": "123qweASD"
+}
+Repsonse:
+{
+    "uuid": "2d94b3b1-be5f-408a-adca-12ed93755c08",
+    "login": "test@test.ru",
+    "created_at": "2026-12-16T23:14:09.57027Z"
+}
+
+- POST http://localhost:8080/api/user/login
+{
+    "login": "test@test.ru",
+    "password": "123qweASD"
+}
+Response:
+{
+    "token": "l-1sO_9-tOALt4c8IpxftPMx9UhiJ4M1kEsdTnQ2Wbo",
+    "refresh_token": "aDnhihDR9NDOKr9TR1Fcs8NQkC427qZ8HFVMGHxNFtA",
+    "expired_at": "2026-12-16T20:30:20.233727Z"
+}
+
+- GET http://localhost:8080/api/user/balance
+Response:
+{
+    "current": 0,
+    "withdrawn": 0,
+    "deposited": 0,
+    "active_subscriptions": 0
+}
+
+- POST /api/user/balance/deposit
+{
+    "sum": 1000
+}
+Response:
+{
+    "id": 1,
+    "user_id": 1,
+    "operation": "deposit",
+    "amount": 1000,
+    "balance_after": 1000,
+    "created_at": "2026-12-16T23:20:48.561219+03:00"
+}
+
+- GET /api/categories
+Response
+[
+    {
+        "code": "politics",
+        "name": "Политика",
+        "description": "Внутренняя и внешняя политика, законодательные инициативы и международные отношения",
+        "is_paid": false
+    },
+    ...
+]
+
+- GET http://localhost:8080/api/news/brief?category=politics&id=af786c00-f44d-430b-903f-5c3ddfaca1e2
+
+-GET api/news/0b532fcc-dfd3-4564-a5b3-d8f4e8d466e1
+Repsonse
+{
+    "id": "0b532fcc-dfd3-4564-a5b3-d8f4e8d466e1",
+    "category": "politics",
+    "title": "Парламент принял в первом чтении законопроект о цифровых платформах",
+    "body": "Депутаты нижней палаты парламента поддержали инициативу, регулирующую работу крупных онлайн-сервисов и маркетплейсов. Документ устанавливает требования к прозрачности алгоритмов рекомендаций и защите персональных данных пользователей.",
+    "is_paid": false,
+    "published_at": "2026-12-10T10:00:00+03:00"
+}
+
+- POST /api/subscriptions
+{
+    "category": "economics"
+}
+
+Repsonse:
+{
+    "category": "economics",
+    "status": "ACTIVE",
+    "subscription_cost": 150,
+    "next_charge_at": "2027-01-16T23:35:25.84967+03:00"
+}
