@@ -122,3 +122,15 @@ Repsonse:
     "subscription_cost": 150,
     "next_charge_at": "2027-01-16T23:35:25.84967+03:00"
 }
+
+- POST /api/user/refresh
+{
+    "refresh_token": "EhtudnXuBWU9Nll2rQfpWM2TfIoeBw2y6I-0Y4Muoz4"
+}
+
+Response:
+{
+    "token": "IRICNg5vaF4C3IDuCWs-su5_qnrA9La1u1bbdjc-nG8",
+    "refresh_token": "ojkTVd1unMcqmgGym2kxMga-bdOtwyJR6Lf-5qz1Cio",
+    "expired_at": "2026-12-18T18:44:50.290522Z"
+}
