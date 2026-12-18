@@ -21,3 +21,7 @@ type ChargeSubscriptionRequest struct {
 type CreateSubscriptionRequest struct {
 	Category string `json:"category"`
 }
+
+type RefreshRequest struct {
+	RefreshToken string `json:"refresh_token"`
+}

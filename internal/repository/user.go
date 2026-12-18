@@ -13,12 +13,13 @@ import (
 
 var ErrUserAlreadyExists = errors.New("user already exists")
 var ErrUserNotFound = errors.New("user not found")
+var ErrInvalidRefreshToken = errors.New("invalid or expired refresh token")
 
 func (r *DBRepository) Create(ctx context.Context, email, passwordHash string) (model.User, error) {
 	const query = `
 		INSERT INTO users (email, password)
 		VALUES ($1, $2)
-		RETURNING id, uuid, email, password_hash, token, refresh_token, expired_at, created_at
+		RETURNING id, uuid, email, password, token, refresh_token, expired_at, created_at
 	`
 
 	rows, err := r.pool.Query(ctx, query, email, passwordHash)
@@ -83,7 +84,7 @@ func (r *DBRepository) UpdateTokens(ctx context.Context, userID int64, token, re
 
 func (r *DBRepository) GetByToken(ctx context.Context, token string) (model.User, error) {
 	const query = `
-		SELECT id, uuid, email, password_hash, token, refresh_token, expired_at, created_at
+		SELECT id, uuid, email, password, token, refresh_token, expired_at, created_at
 		FROM users
 		WHERE token = $1
 	`
@@ -102,4 +103,30 @@ func (r *DBRepository) GetByToken(ctx context.Context, token string) (model.User
 	}
 
 	return user, nil
+}
+
+func (r *DBRepository) RefreshTokens(
+	ctx context.Context,
+	oldRefreshToken, newToken, newRefreshToken string,
+	newExpiredAt time.Time,
+) error {
+	const query = `
+		UPDATE users
+		SET token = $2,
+		    refresh_token = $3,
+		    expired_at = $4
+		WHERE refresh_token = $1
+		  AND expired_at IS NOT NULL
+		  AND expired_at > now()
+	`
+
+	tag, err := r.pool.Exec(ctx, query, oldRefreshToken, newToken, newRefreshToken, newExpiredAt)
+	if err != nil {
+		return fmt.Errorf("rotate user tokens: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrInvalidRefreshToken
+	}
+
+	return nil
 }

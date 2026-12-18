@@ -29,6 +29,8 @@ func Router(h *handler.Handler, logger *zap.Logger, pool *pgxpool.Pool, config c
 	// /api/user/*
 	r.Post("/api/user/login", h.Login)
 	r.Post("/api/user/register", h.Register)
+	r.Post("/api/user/refresh", h.Refresh)
+
 	r.Group(func(r chi.Router) {
 		r.Use(authMW)
 		r.Post("/api/user/subscription/charge", h.Charge)

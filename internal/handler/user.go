@@ -196,3 +196,105 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		h.logger.Error("failed to write login response", zap.Error(err))
 	}
 }
+
+func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
+	refreshToken := h.extractRefreshToken(r)
+	if refreshToken == "" {
+		http.Error(w, "refresh_token is required", http.StatusUnauthorized)
+		return
+	}
+
+	newAccessToken, err := generateToken(32)
+	if err != nil {
+		h.logger.Error("failed to generate access token", zap.Error(err))
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	newRefreshToken, err := generateToken(32)
+	if err != nil {
+		h.logger.Error("failed to generate refresh token", zap.Error(err))
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	now := time.Now().UTC()
+	accessExpiredAt := now.Add(accessTokenTTL)
+	refreshExpiredAt := now.Add(refreshTokenTTL)
+
+	err = h.repo.RefreshTokens(r.Context(), refreshToken, newAccessToken, newRefreshToken, refreshExpiredAt)
+	if err != nil {
+		if errors.Is(err, repository.ErrInvalidRefreshToken) {
+			http.Error(w, "invalid or expired refresh token", http.StatusUnauthorized)
+			return
+		}
+		h.logger.Error("failed to rotate tokens", zap.Error(err))
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	// Передача нового access-токена через заголовок Authorization
+	w.Header().Set("Authorization", "Bearer "+newAccessToken)
+
+	// Обновление HttpOnly cookies
+	http.SetCookie(w, &http.Cookie{
+		Name:     "access_token",
+		Value:    newAccessToken,
+		Path:     "/",
+		Expires:  accessExpiredAt,
+		HttpOnly: true,
+		Secure:   h.secureCookie,
+		SameSite: http.SameSiteLaxMode,
+	})
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    newRefreshToken,
+		Path:     "/api/user",
+		Expires:  refreshExpiredAt,
+		HttpOnly: true,
+		Secure:   h.secureCookie,
+		SameSite: http.SameSiteStrictMode,
+	})
+
+	resp := model.LoginResponse{
+		Token:        newAccessToken,
+		RefreshToken: newRefreshToken,
+		ExpiredAt:    accessExpiredAt,
+	}
+
+	data, err := json.Marshal(resp)
+	if err != nil {
+		h.logger.Error("failed to marshal refresh response", zap.Error(err))
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+
+	if _, err := w.Write(data); err != nil {
+		h.logger.Error("failed to write refresh response", zap.Error(err))
+	}
+}
+
+func (h *Handler) extractRefreshToken(r *http.Request) string {
+	// 1. Пробуем прочитать из cookie refresh_token
+	if c, err := r.Cookie("refresh_token"); err == nil && strings.TrimSpace(c.Value) != "" {
+		return strings.TrimSpace(c.Value)
+	}
+
+	// 2. Пробуем прочитать из JSON-тела {"refresh_token": "..."}
+	if r.Body != nil {
+		defer r.Body.Close()
+		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		if err == nil && len(body) > 0 {
+			var req model.RefreshRequest
+			if err := json.Unmarshal(body, &req); err == nil && strings.TrimSpace(req.RefreshToken) != "" {
+				return strings.TrimSpace(req.RefreshToken)
+			}
+		}
+	}
+
+	return ""
+}
