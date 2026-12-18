@@ -58,7 +58,7 @@ func main() {
 		}
 	}()
 
-	handler := handler.NewHandler(*repo, zapLogger, true)
+	handler := handler.NewHandler(repo, zapLogger, true)
 
 	// call router
 	router := router.Router(handler, zapLogger, txm.GetPool(), configParams)

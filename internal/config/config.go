@@ -56,7 +56,9 @@ func Init(args []string) (Config, error) {
 
 	fs.Func("CookieSecret", "Ключ подписи cookie в Base64", parseKey)
 
-	fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		return Config{}, err
+	}
 
 	return config, nil
 }

@@ -25,6 +25,10 @@ func UserIDFromContext(ctx context.Context) (int64, bool) {
 	return id, ok && id > 0
 }
 
+func SetUserToContext(ctx context.Context, userID int64) context.Context {
+	return context.WithValue(ctx, userIDContextKey, userID)
+}
+
 func Auth(repo TokenUserProvider, logger *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +54,8 @@ func Auth(repo TokenUserProvider, logger *zap.Logger) func(http.Handler) http.Ha
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), userIDContextKey, user.ID)
+			//ctx := context.WithValue(r.Context(), userIDContextKey, user.ID)
+			ctx := SetUserToContext(r.Context(), user.ID)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

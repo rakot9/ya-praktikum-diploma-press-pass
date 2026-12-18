@@ -134,3 +134,26 @@ Response:
     "refresh_token": "ojkTVd1unMcqmgGym2kxMga-bdOtwyJR6Lf-5qz1Cio",
     "expired_at": "2026-12-18T18:44:50.290522Z"
 }
+
+## Покрытие проекта тестами
+- Общий процент по пакетам. Запускает все тесты в проекте и выводит процент покрытия для каждого пакета:
+go test -cover ./..
+
+- Сбор подробного профиля покрытия. Сохраняет статистику по каждой строке кода в файл (флаг -coverpkg=./... учитывает вызовы между разными пакетами):
+go test -coverpkg=./... -coverprofile=coverage.out ./...
+
+- Визуальный HTML-отчет в браузере. Подсвечивает зелёным покрытые строки кода, а красным — непокрытые:
+go tool cover -html=coverage.out
+
+Было:
+	github.com/rakot9/ya-praktikum-diploma-press-pass/cmd/presspass		      coverage: 0.0% of statements
+	github.com/rakot9/ya-praktikum-diploma-press-pass/internal/config		      coverage: 0.0% of statements
+	github.com/rakot9/ya-praktikum-diploma-press-pass/internal/handler		   coverage: 0.0% of statements
+	github.com/rakot9/ya-praktikum-diploma-press-pass/internal/middleware		coverage: 0.0% of statements
+	github.com/rakot9/ya-praktikum-diploma-press-pass/internal/repository		coverage: 0.0% of statements
+	github.com/rakot9/ya-praktikum-diploma-press-pass/internal/router		      coverage: 0.0% of statements
+	github.com/rakot9/ya-praktikum-diploma-press-pass/internal/util/ctxkey		coverage: 0.0% of statements
+	github.com/rakot9/ya-praktikum-diploma-press-pass/internal/util/txctx		coverage: 0.0% of statements
+	github.com/rakot9/ya-praktikum-diploma-press-pass/migrations		         coverage: 0.0% of statements
+
+Стало:
